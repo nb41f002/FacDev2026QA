@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#102A43" />
+  <title>FacDev2026 QA 現場快答工具</title>
+  <style>
+    :root {
+      --bg: #f7f9fc;
+      --paper: rgba(255,255,255,.92);
+      --ink: #102A43;
+      --muted: #62748b;
+      --line: rgba(16,42,67,.13);
+      --navy: #102A43;
+      --navy-2: #163B5C;
+      --blue: #2E7BB4;
+      --silver: #D8E1EA;
+      --soft: #EEF4FA;
+      --gold: #B48A35;
+      --shadow: 0 18px 45px rgba(16,42,67,.14);
+      --radius: 22px;
+      --answer-size: 1.34rem;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", Arial, sans-serif;
+      background:
+        radial-gradient(circle at 18% 8%, rgba(46,123,180,.18), transparent 32rem),
+        radial-gradient(circle at 90% 0%, rgba(180,138,53,.13), transparent 28rem),
+        linear-gradient(135deg, #fbfdff 0%, var(--bg) 42%, #edf4fb 100%);
+      min-height: 100vh;
+    }
+    button, input { font: inherit; }
+    .app { width: min(1440px, calc(100% - 28px)); margin: 0 auto; padding: 18px 0 56px; }
+    .hero {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(18px);
+      background: linear-gradient(180deg, rgba(247,249,252,.96), rgba(247,249,252,.78));
+      border-bottom: 1px solid var(--line);
+      padding: 14px 0 12px;
+      margin: 0 calc((100vw - min(1440px, calc(100vw - 28px))) / -2);
+    }
+    .hero-inner { width: min(1440px, calc(100% - 28px)); margin: 0 auto; }
+    .title-row { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+    .brand { display: flex; gap: 14px; align-items: center; min-width: 260px; }
+    .mark {
+      width: 52px; height: 52px; border-radius: 18px;
+      background: linear-gradient(135deg, var(--navy), var(--blue));
+      color: white; display: grid; place-items: center;
+      font-weight: 900; letter-spacing: .02em; box-shadow: var(--shadow);
+    }
+    h1 { margin: 0; font-size: clamp(1.25rem, 2.6vw, 2rem); letter-spacing: .02em; }
+    .subtitle { margin: 4px 0 0; color: var(--muted); font-size: .96rem; }
+    .top-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .pill-btn {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 10px 14px;
+      background: rgba(255,255,255,.78);
+      color: var(--navy);
+      cursor: pointer;
+      transition: .16s ease;
+      min-height: 44px;
+    }
+    .pill-btn:hover, .pill-btn.active { background: var(--navy); color: white; transform: translateY(-1px); }
+    .toolbar {
+      display: grid;
+      grid-template-columns: minmax(260px, 1fr) auto;
+      gap: 12px;
+      margin-top: 14px;
+      align-items: center;
+    }
+    .search-wrap { position: relative; }
+    .search {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.9);
+      border-radius: 18px;
+      padding: 14px 18px 14px 48px;
+      font-size: 1.05rem;
+      outline: none;
+      box-shadow: 0 10px 28px rgba(16,42,67,.07);
+    }
+    .search:focus { border-color: rgba(46,123,180,.65); box-shadow: 0 0 0 4px rgba(46,123,180,.14); }
+    .search-icon { position: absolute; left: 17px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+    .stats { color: var(--muted); font-size: .96rem; white-space: nowrap; }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .chip {
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.78);
+      color: var(--navy);
+      border-radius: 999px;
+      padding: 9px 12px;
+      cursor: pointer;
+      transition: .15s ease;
+    }
+    .chip.active { background: var(--navy); color: white; border-color: var(--navy); }
+    .section { margin-top: 24px; }
+    .section-head { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .section h2 { margin: 0; font-size: clamp(1.12rem, 2vw, 1.55rem); }
+    .hint { color: var(--muted); margin: 6px 0 0; font-size: .98rem; }
+    .emergency-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(150px, 1fr));
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .rescue-btn {
+      border: 1px solid rgba(180,138,53,.32);
+      background: linear-gradient(180deg, rgba(255,255,255,.96), rgba(255,250,238,.9));
+      color: var(--ink);
+      border-radius: 18px;
+      padding: 13px 12px;
+      text-align: left;
+      min-height: 112px;
+      cursor: pointer;
+      box-shadow: 0 10px 22px rgba(16,42,67,.07);
+    }
+    .rescue-btn strong { display: block; color: var(--gold); margin-bottom: 8px; font-size: .95rem; }
+    .rescue-btn span { display: block; font-weight: 800; line-height: 1.25; }
+    .rescue-btn small { display: block; color: var(--muted); margin-top: 6px; line-height: 1.35; }
+    .gold-strip {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 2px 2px 10px;
+      scroll-snap-type: x mandatory;
+    }
+    .gold-card {
+      flex: 0 0 min(310px, 82vw);
+      scroll-snap-align: start;
+      background: rgba(255,255,255,.86);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 13px 14px;
+      box-shadow: 0 10px 24px rgba(16,42,67,.08);
+      cursor: pointer;
+    }
+    .gold-card .num { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 28px; border-radius: 999px; background: var(--soft); color: var(--navy); font-weight: 900; font-size: .88rem; }
+    .gold-card b { margin-left: 8px; }
+    .gold-card p { margin: 10px 0 5px; font-weight: 800; line-height: 1.3; }
+    .gold-card small { color: var(--muted); line-height: 1.35; }
+    .qa-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+      gap: 14px;
+    }
+    .qa-btn {
+      position: relative;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255,255,255,.96), rgba(240,247,253,.88));
+      border-radius: var(--radius);
+      padding: 18px 16px 16px;
+      min-height: 168px;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 12px 30px rgba(16,42,67,.09);
+      transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+      overflow: hidden;
+    }
+    .qa-btn::before {
+      content: ""; position: absolute; inset: 0 0 auto 0; height: 5px;
+      background: linear-gradient(90deg, var(--navy), var(--blue), var(--silver));
+      opacity: .85;
+    }
+    .qa-btn:hover { transform: translateY(-3px); box-shadow: 0 22px 44px rgba(16,42,67,.16); border-color: rgba(46,123,180,.42); }
+    .qa-meta { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .qid {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 48px; height: 36px; padding: 0 10px;
+      border-radius: 14px;
+      background: var(--navy);
+      color: white;
+      font-weight: 900;
+      letter-spacing: .02em;
+    }
+    .cat {
+      font-size: .82rem;
+      color: var(--blue);
+      background: rgba(46,123,180,.1);
+      border: 1px solid rgba(46,123,180,.16);
+      padding: 5px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .qa-title { font-size: 1.16rem; font-weight: 900; line-height: 1.3; margin: 0 0 12px; }
+    .trigger-line { color: var(--muted); font-size: .94rem; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .gold-line { margin-top: 12px; color: var(--navy); font-size: .93rem; font-weight: 800; line-height: 1.35; }
+    .empty {
+      display: none;
+      border: 1px dashed var(--line);
+      background: rgba(255,255,255,.72);
+      border-radius: var(--radius);
+      padding: 28px;
+      color: var(--muted);
+      text-align: center;
+    }
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      z-index: 200;
+      background: rgba(10,25,41,.58);
+      padding: 20px;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal.open { display: flex; }
+    .modal-card {
+      width: min(1020px, 100%);
+      max-height: min(92vh, 980px);
+      overflow: auto;
+      border-radius: 28px;
+      background: #fff;
+      box-shadow: 0 26px 90px rgba(0,0,0,.34);
+      border: 1px solid rgba(255,255,255,.55);
+    }
+    .modal-top {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background: linear-gradient(135deg, var(--navy), var(--navy-2));
+      color: white;
+      padding: 18px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: start;
+      gap: 14px;
+    }
+    .modal-title-wrap { min-width: 0; }
+    .modal-title { margin: 6px 0 0; font-size: clamp(1.35rem, 2.9vw, 2.35rem); line-height: 1.18; }
+    .modal-sub { color: rgba(255,255,255,.78); margin-top: 8px; font-size: .98rem; }
+    .close {
+      border: 1px solid rgba(255,255,255,.28);
+      background: rgba(255,255,255,.12);
+      color: white;
+      border-radius: 16px;
+      width: 46px;
+      height: 46px;
+      font-size: 1.45rem;
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+    .modal-body { padding: 20px; }
+    .answer-hero {
+      border-radius: 24px;
+      padding: 22px;
+      background: linear-gradient(180deg, #f7fbff, #eef6fd);
+      border: 1px solid rgba(46,123,180,.18);
+    }
+    .answer-label { margin: 0 0 10px; color: var(--blue); font-weight: 900; letter-spacing: .04em; text-transform: uppercase; font-size: .86rem; }
+    .answer-lines { font-size: var(--answer-size); line-height: 1.5; font-weight: 750; color: var(--ink); }
+    .answer-lines p { margin: 0 0 .8em; }
+    .gold-highlight {
+      margin-top: 12px;
+      border-left: 6px solid var(--gold);
+      background: rgba(180,138,53,.09);
+      border-radius: 16px;
+      padding: 14px 16px;
+    }
+    .gold-highlight b { color: var(--gold); display: block; margin-bottom: 6px; }
+    .gold-highlight p { margin: 0; font-size: 1.18rem; font-weight: 900; }
+    .grid-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+    .info-card {
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 16px;
+      background: rgba(255,255,255,.92);
+    }
+    .info-card h3 { margin: 0 0 10px; font-size: 1rem; color: var(--navy); }
+    .info-card p, .info-card li { color: #243b53; line-height: 1.55; }
+    .question-lines p { margin: .2em 0 .6em; }
+    .question-lines p:first-child { font-weight: 800; color: var(--navy); }
+    .tag-cloud { display: flex; flex-wrap: wrap; gap: 7px; }
+    .tag { border-radius: 999px; padding: 6px 10px; background: var(--soft); color: var(--navy); font-weight: 700; font-size: .9rem; }
+    .pron { font-weight: 800; color: #473b1f; background: #fff8e8; border-color: rgba(180,138,53,.22); }
+    .modal-actions {
+      position: sticky;
+      bottom: 0;
+      display: flex;
+      gap: 9px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      margin: 20px -20px -20px;
+      padding: 14px 20px;
+      background: linear-gradient(180deg, rgba(255,255,255,.74), #fff);
+      border-top: 1px solid var(--line);
+    }
+    .action {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--navy);
+      border-radius: 14px;
+      padding: 11px 14px;
+      cursor: pointer;
+      min-height: 44px;
+      font-weight: 760;
+    }
+    .action.primary { background: var(--navy); color: white; border-color: var(--navy); }
+    .action:hover { transform: translateY(-1px); }
+    .toast {
+      position: fixed;
+      left: 50%; bottom: 22px; transform: translateX(-50%) translateY(20px);
+      background: var(--navy); color: white;
+      padding: 12px 16px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: .18s ease;
+      z-index: 400;
+      box-shadow: var(--shadow);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .footnote {
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: .93rem;
+      text-align: center;
+    }
+    .kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: white; border: 1px solid var(--line); border-bottom-width: 2px; padding: 1px 6px; border-radius: 7px; color: var(--ink); }
+    .hidden-cn .cn-content { display: none !important; }
+    .compact .trigger-line, .compact .gold-line { display: none; }
+    .compact .qa-btn { min-height: 110px; }
+    @media (max-width: 980px) {
+      .toolbar { grid-template-columns: 1fr; }
+      .stats { white-space: normal; }
+      .grid-two { grid-template-columns: 1fr; }
+      .emergency-grid { grid-template-columns: repeat(3, minmax(180px, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .app { width: min(100% - 18px, 1440px); padding-bottom: 42px; }
+      .hero-inner { width: min(100% - 18px, 1440px); }
+      .brand { align-items: start; }
+      .mark { width: 46px; height: 46px; border-radius: 15px; }
+      .top-actions { width: 100%; justify-content: stretch; }
+      .pill-btn { flex: 1 1 auto; }
+      .chips { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 6px; }
+      .chip { white-space: nowrap; }
+      .qa-grid { grid-template-columns: 1fr; }
+      .modal { padding: 8px; }
+      .modal-card { max-height: 96vh; border-radius: 22px; }
+      .modal-top { padding: 15px; }
+      .modal-body { padding: 14px; }
+      .answer-hero { padding: 17px; }
+      .modal-actions { margin: 16px -14px -14px; padding: 12px 14px; justify-content: stretch; }
+      .action { flex: 1 1 auto; }
+      .answer-lines { font-size: calc(var(--answer-size) * .96); }
+    }
+    @media print {
+      body { background: white; }
+      .hero, .section:first-of-type, .gold-strip, .modal, .footnote { display: none !important; }
+      .qa-grid { grid-template-columns: repeat(2, 1fr); }
+      .qa-btn { break-inside: avoid; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="hero">
+      <div class="hero-inner">
+        <div class="title-row">
+          <div class="brand">
+            <div class="mark">QA</div>
+            <div>
+              <h1>FacDev2026 QA 現場快答工具</h1>
+              <p class="subtitle">聽到關鍵字 → 點大按鈕 → 直接跳出英文口語回答</p>
+            </div>
+          </div>
+          <div class="top-actions">
+            <button class="pill-btn" id="fontMinus" type="button">A−</button>
+            <button class="pill-btn" id="fontPlus" type="button">A＋</button>
+            <button class="pill-btn" id="toggleChinese" type="button">隱藏中文</button>
+            <button class="pill-btn" id="toggleCompact" type="button">精簡模式</button>
+            <button class="pill-btn" id="fullscreenBtn" type="button">全螢幕</button>
+          </div>
+        </div>
+        <div class="toolbar">
+          <label class="search-wrap" aria-label="搜尋 QA">
+            <span class="search-icon">⌕</span>
+            <input id="search" class="search" type="search" placeholder="搜尋關鍵字，例如：copyright、AI doing、rubric、Flow、版權、評分……" autocomplete="off" />
+          </label>
+          <div class="stats" id="stats">共 26 題</div>
+        </div>
+        <nav class="chips" id="categoryChips" aria-label="分類篩選"></nav>
+      </div>
+    </header>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <h2>一、卡住時救命句</h2>
+          <p class="hint">真的沒聽清楚時，先用這排短句保命。</p>
+        </div>
+      </div>
+      <div class="emergency-grid" id="rescueGrid"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <h2>二、必背金句速查</h2>
+          <p class="hint">橫向滑動；點金句會直接開對應題目。</p>
+        </div>
+      </div>
+      <div class="gold-strip" id="goldStrip"></div>
+    </section>
+
+    <section class="section" id="qaSection">
+      <div class="section-head">
+        <div>
+          <h2>三、現場 QA 大按鈕</h2>
+          <p class="hint">鍵盤提示：按 <span class="kbd">/</span> 搜尋，按 <span class="kbd">Esc</span> 關閉回答，開啟回答後可用 <span class="kbd">←</span> / <span class="kbd">→</span> 切換。</p>
+        </div>
+      </div>
+      <div class="qa-grid" id="qaGrid"></div>
+      <div class="empty" id="emptyState">找不到符合的題目。可以改用英文關鍵字、中文主題，或清除搜尋。</div>
+    </section>
+
+    <p class="footnote">Standalone HTML｜可直接上傳 GitHub Pages｜不依賴外部套件或網路字型</p>
+  </div>
+
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card" id="modalCard">
+      <div class="modal-top">
+        <div class="modal-title-wrap">
+          <div id="modalMeta" class="modal-sub">QA</div>
+          <h2 id="modalTitle" class="modal-title"></h2>
+          <div id="modalSub" class="modal-sub"></div>
+        </div>
+        <button class="close" id="closeModal" type="button" aria-label="關閉">×</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">已複製</div>
+
+  <script>
+    const QA_DATA = [{"id": "1", "title": "Flow 怎麼測量？", "category": "研究方法", "triggerEn": "measure / Flow / how do you know / quantitative / evidence / validate", "triggerCn": "測量 / 心流 / 怎麼證明 / 量化 / 證據", "possibleQuestion": ["“You mentioned sustained collective Flow states. How did you actually measure that?”", "您提到「持續的集體心流狀態」。實際上是怎麼測量的？"], "answer": ["Good question. Right now, I use classroom observation.", "I looked at focus, few distractions, and students creating after class.", "So, qualitative now. Validated scales are my next step."], "pronunciation": "qualitative＝KWOL-i-tay-tiv；validated＝VAL-i-day-tid；scales＝skaylz。", "chineseUnderstanding": "好問題。目前我用課室觀察。我看的是專注、少干擾，以及學生下課後還繼續創作。所以現在是質性，下一步用驗證量表。"}, {"id": "2", "title": "AI 是不是做了所有工作？", "category": "AI創作", "triggerEn": "AI do the work / really creative / student really / authorship / ownership", "triggerCn": "AI 做的 / 真的創作 / 學生真的 / 作者身份 / 主體性", "possibleQuestion": ["“How do you ensure the AI didn’t just do all the creative work for the students?”", "您怎麼確保不是 AI 替學生做了所有的創作工作？"], "answer": ["Big question. I see ownership at three levels.", "Some students wrote everything.", "Most students described what they wanted.", "Special-needs students gave keywords.", "Different levels, but all real ownership."], "pronunciation": "ownership＝OH-ner-ship；special-needs＝SPEH-shul NEEDS；keywords＝KEE-words。", "chineseUnderstanding": "大哉問。我看見三個層次的創作主體性：有人全寫、有人描述想要的內容、特殊生輸入關鍵字。層次不同，但都是真實的主體性。"}, {"id": "3", "title": "Equity——有人被遺漏嗎？", "category": "公平與學生", "triggerEn": "Equity / left behind / excluded / every student / passive / disengaged", "triggerCn": "公平 / 被遺漏 / 排除 / 每個學生 / 被動 / 不投入", "possibleQuestion": ["“You said “Equity.” But were there any students still left behind?”", "您說了「公平」。但有沒有學生仍被遺漏？"], "answer": ["Honest answer — yes.", "A few students still stayed quiet.", "But the barrier was not the AI itself.", "They needed more time to find something to say."], "pronunciation": "honest＝ON-ist（h 不發音）；barrier＝BAIR-ee-er；Equity＝EH-kwuh-tee。", "chineseUnderstanding": "老實說，有。少數學生仍然很安靜。但障礙不是 AI 本身，而是他們需要更多時間找到自己想說的東西。"}, {"id": "4", "title": "怎麼評分？", "category": "評量", "triggerEn": "grade / assessment / evaluate / rubric / score / criteria", "triggerCn": "評分 / 評量 / 打分 / 量規 / 標準", "possibleQuestion": ["“This sounds wonderful, but how do you grade it?”", "這聽起來很棒，但您怎麼評分？"], "answer": ["I thought about this a lot.", "I did not grade the song itself.", "That would be unfair across languages and styles.", "I graded the intention: feeling, imagery, and style."], "pronunciation": "grade＝grayd；intention＝in-TEN-shun；imagery＝IH-mij-ree；style＝stail。", "chineseUnderstanding": "這個我想過很多。我沒有評歌曲本身，因為不同語言和曲風會不公平。我評的是創作意圖：感受、意象和風格。"}, {"id": "5", "title": "K-12 鷹架 vs. MOOC 鷹架？", "category": "研究方法", "triggerEn": "MOOC / online learning / self-regulated / ewant / compare scaffolds", "triggerCn": "MOOC / 線上學習 / 自我調節 / 比較鷹架", "possibleQuestion": ["“In MOOC scaffolding, the focus is on self-regulated learning. How is yours different?”", "在 MOOC 鷹架中，焦點是自我調節學習。您的有什麼不同？"], "answer": ["Great comparison.", "MOOC scaffolds help students manage learning.", "My scaffolds help students express ideas.", "So the key is learning to express, not learning to learn."], "pronunciation": "comparison＝kum-PAIR-i-sun；scaffolds＝SKAF-folds；express＝ex-PRESS。", "chineseUnderstanding": "很好的對照。MOOC 鷹架幫助學生管理學習，我的鷹架幫助學生表達想法。所以核心是學習表達，不是學習如何學。"}, {"id": "6", "title": "擴展到其他學校？", "category": "課程實施", "triggerEn": "scalable / replicable / other schools / transfer", "triggerCn": "擴展 / 可複製 / 其他學校 / 轉移", "possibleQuestion": ["“Is this scalable to other schools or contexts?”", "這個能擴展到其他學校或情境嗎？"], "answer": ["Yes. It does not depend on one tool.", "The three ideas are simple:", "emotional anchoring, language bridging, and structural formatting.", "The tool can change, but the design logic can stay."], "pronunciation": "depend＝di-PEND；emotional＝i-MOH-shun-ul；bridging＝BRIJ-ing；structural＝STRUK-chur-ul；formatting＝FOR-mat-ing。", "chineseUnderstanding": "可以。它不依賴單一工具。三個想法很簡單：情感錨定、語言橋接、結構格式化。工具可以變，但設計邏輯可以留下來。"}, {"id": "7", "title": "為什麼選 ADDIE？", "category": "研究方法", "triggerEn": "ADDIE / framework / why this model / Design Thinking", "triggerCn": "ADDIE / 框架 / 為什麼選 / Design Thinking", "possibleQuestion": ["“Why ADDIE? Why not Design Thinking or other frameworks?”", "為什麼選 ADDIE？為什麼不用 Design Thinking 或其他框架？"], "answer": ["Good question.", "ADDIE gave me a clear structure.", "With 496 students, I needed a steady process.", "Design Thinking is useful, and I may add it next."], "pronunciation": "ADDIE＝AD-dee；structure＝STRUK-chur；steady＝STED-ee；process＝PRAH-ses。", "chineseUnderstanding": "好問題。ADDIE 給我清楚的結構。面對 496 位學生，我需要穩定的流程。Design Thinking 很有用，下一版可以加入。"}, {"id": "8", "title": "意外發現是什麼？", "category": "成果發現", "triggerEn": "unexpected / surprising / biggest finding / aha moment", "triggerCn": "意外 / 驚訝 / 最大發現 / 頓悟", "possibleQuestion": ["“What was the biggest unexpected finding?”", "最意外的發現是什麼？"], "answer": ["Honestly? The graduation songs.", "After the course ended, students kept creating by themselves.", "Nobody required it. Nobody graded it.", "That showed real internalization."], "pronunciation": "graduation＝gra-joo-AY-shun；required＝ri-KWAIRD；internalization＝in-ter-nal-i-ZAY-shun。", "chineseUnderstanding": "老實說，是畢業歌。課程結束後，學生自己繼續創作。沒有人要求，也沒有評分。這顯示真正的內化。"}, {"id": "9", "title": "版權歸誰？", "category": "版權", "triggerEn": "copyright / IP / who owns", "triggerCn": "著作權 / 誰擁有", "possibleQuestion": ["“What about copyright? Who owns these songs?”", "著作權呢？這些歌的擁有者是誰？"], "answer": ["Good question. I used a paid SUNO license.", "Students own their creative work.", "For this study, songs stayed in private class playlists.", "They were used for education only."], "pronunciation": "license＝LAI-sens；creative＝kree-AY-tiv；private＝PRAI-vit；playlists＝PLAY-lists。", "chineseUnderstanding": "好問題。我使用 SUNO 付費授權。學生擁有自己的創作。本研究中，歌曲放在私人班級播放清單，只作教育用途。"}, {"id": "10", "title": "特殊生表現如何？", "category": "公平與學生", "triggerEn": "special needs / ADHD / inclusive / disability", "triggerCn": "特殊生 / 學習障礙", "possibleQuestion": ["“What about students with special needs?”", "特殊生的表現如何？"], "answer": ["One strong finding.", "Some ADHD students stayed focused for 20 to 30 minutes.", "For some students, a few keywords were already meaningful expression.", "So, a few keywords can be their materialization."], "pronunciation": "ADHD＝A-D-H-D；focused＝FOH-kust；meaningful＝MEE-ning-ful；materialization＝muh-TEER-ee-uh-li-ZAY-shun。", "chineseUnderstanding": "一個很強的發現是，有些 ADHD 學生可以專注 20 到 30 分鐘。對某些學生來說，幾個關鍵字已經是有意義的表達，也就是他們的具象化。"}, {"id": "11", "title": "跟傳統音樂教育比較？", "category": "研究方法", "triggerEn": "traditional music / replace / notation", "triggerCn": "傳統音樂 / 取代", "possibleQuestion": ["“How does this compare to traditional music education?”", "這跟傳統音樂教育比起來如何？"], "answer": ["I do not see this as replacing traditional music education.", "Traditional music starts with theory and technique.", "My approach starts with what students want to say.", "So it opens a new entry point."], "pronunciation": "replacing＝ri-PLAY-sing；traditional＝truh-DISH-un-ul；theory＝THEER-ee；technique＝tek-NEEK；approach＝uh-PROHCH。", "chineseUnderstanding": "我不認為這是在取代傳統音樂教育。傳統音樂從理論和技術開始，我的方法從學生想說什麼開始。所以它是開一個新入口。"}, {"id": "12", "title": "家長 / 學校行政有疑慮嗎？", "category": "課程實施", "triggerEn": "parents / concerns / administration / permission", "triggerCn": "家長 / 行政", "possibleQuestion": ["“Did parents or school administration have concerns?”", "家長或學校行政有疑慮嗎？"], "answer": ["It was part of the formal curriculum.", "It connected Technology and Arts.", "So we did not receive special concerns from parents or administration."], "pronunciation": "formal＝FOR-mul；curriculum＝kuh-RIK-yuh-lum；concerns＝kun-SURNZ；administration＝ad-min-is-TRAY-shun。", "chineseUnderstanding": "這是正式課程的一部分，連結科技與藝術領域。所以沒有收到家長或行政方面的特別疑慮。"}, {"id": "13", "title": "下一步研究方向？", "category": "研究方法", "triggerEn": "next steps / future research / expand", "triggerCn": "下一步 / 未來研究", "possibleQuestion": ["“What’s your next research direction?”", "您下一步的研究方向？"], "answer": ["Two directions.", "First, I want to use validated scales for flow and creative confidence.", "Second, I want to extend this to bilingual elementary education.", "So, validated scales and a bilingual camp are next."], "pronunciation": "validated＝VAL-i-day-tid；confidence＝KON-fi-dens；bilingual＝bai-LING-gwul；elementary＝el-uh-MEN-tuh-ree。", "chineseUnderstanding": "兩個方向。第一，用驗證量表測量心流與創作自信。第二，延伸到雙語小學教育。所以接下來是驗證量表和雙語營隊。"}, {"id": "14", "title": "「不就是 AI 替學生寫嗎？」", "category": "AI創作", "triggerEn": "isn’t this just / AI doing / really creative", "triggerCn": "不就是 / AI 做的", "possibleQuestion": ["“Isn’t this just AI doing creative writing for the students?”", "這不就是 AI 替學生做創作寫作嗎？"], "answer": ["Fair concern.", "I would look at the human input, not only the AI output.", "Students chose themes, wrote prompts, and some wrote lyrics themselves.", "So the ownership is visible before the AI output."], "pronunciation": "concern＝kun-SURN；input＝IN-put；output＝OUT-put；lyrics＝LEER-iks；visible＝VIZ-uh-bul。", "chineseUnderstanding": "合理的擔憂。我會看人類輸入，不只看 AI 輸出。學生選主題、寫提示詞，有些人自己寫歌詞。主體性在 AI 輸出之前就已經看得見。"}, {"id": "15", "title": "「樣本代表性？只一所學校」", "category": "研究方法", "triggerEn": "representativeness / only one school / generalize", "triggerCn": "代表性 / 只有一所", "possibleQuestion": ["“What’s your sample’s representativeness? It’s only one school.”", "樣本代表性？只有一所學校。"], "answer": ["You are right. It is one school.", "So I do not say it represents all Taiwan students.", "The strength is depth: six weeks, 18 classes, and 496 students.", "Replication is the next step."], "pronunciation": "represents＝rep-ri-ZENTS；strength＝strength（尾音 th 輕咬舌）；depth＝depth（尾音 th 輕咬舌）；replication＝rep-li-KAY-shun。", "chineseUnderstanding": "您說得對，這是一所學校。所以我不說它代表全台學生。強項是深度：六週、18 個班、496 位學生。下一步是複製研究。"}, {"id": "16-A", "title": "能分享你的量規嗎？", "category": "評量", "triggerEn": "share your rubric / specific criteria / numeric scale", "triggerCn": "分享量規 / 具體標準", "possibleQuestion": ["“Could you share your rubric?”", "能分享你的量規嗎？"], "answer": ["Yes. The rubric had three parts.", "How specific the theme was.", "How rich the emotion was.", "And how clear the style was.", "A more formal rubric is my next step."], "pronunciation": "rubric＝ROO-brik；specific＝spuh-SIF-ik；theme＝theem；emotion＝i-MOH-shun；formal＝FOR-mul。", "chineseUnderstanding": "可以。量規有三個部分：主題有多具體、情感有多豐富、風格有多清楚。下一步是更正式的量規。"}, {"id": "16-B", "title": "學生知道評量標準嗎？", "category": "評量", "triggerEn": "students know / aware of / transparent criteria", "triggerCn": "學生知道 / 標準透明", "possibleQuestion": ["“Did students know this was the grading criteria?”", "學生知道這是評量標準嗎？"], "answer": ["Yes. Students had the template from the beginning.", "It showed what rich expression could look like.", "So the criteria became visible.", "That is UDL."], "pronunciation": "template＝TEM-plit；criteria＝kry-TEER-ee-uh；visible＝VIZ-uh-bul；UDL＝U-D-L。", "chineseUnderstanding": "是的。學生一開始就有模板。它讓學生看見豐富表達長什麼樣子，所以標準變得可見，這就是 UDL。"}, {"id": "17", "title": "AI 創作的還算「音樂創作」嗎？", "category": "AI創作", "triggerEn": "is this really / still composition / count as creating / bypassing", "triggerCn": "這算創作嗎 / 算音樂嗎", "possibleQuestion": ["“When you let AI create the song, does this still count as music composition?”", "當你讓 AI 創作歌曲時，這還算是音樂創作嗎？"], "answer": ["It depends on what we mean by composition.", "The technical work changed, but the effort did not disappear.", "Students still made choices about feeling, style, language, and meaning.", "So the effort moved, but it did not disappear."], "pronunciation": "depends＝di-PENDZ；composition＝kom-puh-ZIH-shun；technical＝TEK-ni-kul；effort＝EH-fert；disappear＝dis-uh-PEER。", "chineseUnderstanding": "這取決於我們怎麼定義創作。技術工作改變了，但努力沒有消失。學生仍然選擇感受、風格、語言與意義，所以努力是轉移，不是消失。"}, {"id": "18", "title": "這對學生有什麼幫助？", "category": "AI創作", "triggerEn": "benefit / help students / value / learning outcomes", "triggerCn": "幫助 / 益處", "possibleQuestion": ["“What does this actually do for students?”", "這對學生實際上有什麼幫助？"], "answer": ["It gave students a finished work with their name on it.", "More importantly, it helped them find something inside worth expressing.", "That value goes beyond music."], "pronunciation": "finished＝FIN-isht；importantly＝im-POR-tant-lee；expressing＝ex-PRESS-ing；beyond＝bee-YOND。", "chineseUnderstanding": "它給學生一個有自己名字的完成作品。更重要的是，它幫助學生發現內在有值得表達的東西。這個價值超越音樂。"}, {"id": "19", "title": "為什麼命名「概念具象化困境」？", "category": "AI創作", "triggerEn": "why call it / Conceptual Materialization / name / term", "triggerCn": "為什麼這樣命名", "possibleQuestion": ["“Why did you name it “Conceptual Materialization Dilemma”?”", "您為什麼命名為「概念具象化困境」？"], "answer": ["Great question.", "The problem was not only music theory.", "The problem was expression.", "Students had feelings, but they could not make them clear and concrete."], "pronunciation": "theory＝THEER-ee；expression＝ex-PRESH-un；concrete＝kon-KREET；Conceptual＝kun-SEP-choo-ul；Dilemma＝di-LEM-uh。", "chineseUnderstanding": "好問題。問題不只是音樂理論，而是表達。學生有感受，但無法把它說清楚、變具體，所以我稱為概念具象化困境。"}, {"id": "20", "title": "國中資訊課的班級管理，怎麼處理？", "category": "課程實施", "triggerEn": "classroom management / discipline / behavior / chaos", "triggerCn": "班級管理 / 紀律", "possibleQuestion": ["“Junior high IT class — classroom management is hard. How did you handle it?”", "國中資訊課——班級管理很難。您怎麼處理？"], "answer": ["Honestly, the scaffolds did a lot of the management work.", "ClassDojo gave the routine.", "But the creative task gave students focus.", "When students entered the workflow, discipline became focus."], "pronunciation": "honestly＝ON-ist-lee；management＝MAN-ij-ment；ClassDojo＝class DOH-joh；routine＝roo-TEEN；workflow＝WORK-flow；discipline＝DIS-uh-plin。", "chineseUnderstanding": "老實說，鷹架做了很多管理工作。ClassDojo 提供常規，但創作任務讓學生專注。當學生進入流程，紀律就變成專注。"}, {"id": "20-B", "title": "大規模學生操作與流程控管", "category": "課程實施", "triggerEn": "scale / 496 students / 18 classes / workflow / manage the process / implementation / large-scale", "triggerCn": "怎麼操作 / 怎麼控場 / 怎麼讓大家完成 / 這麼多學生怎麼管理 / 六週怎麼產出", "possibleQuestion": ["“How did you manage the process with 496 students?”", "這麼多學生、這麼多班級，您怎麼讓大家都完成？"], "answer": ["It was not only classroom management.", "It was workflow design.", "I broke one big task into small steps and moved the class step by step.", "ClassDojo supported completion and peer helping."], "pronunciation": "workflow＝WORK-flow；design＝di-ZAIN；completion＝kum-PLEE-shun；peer＝peer。", "chineseUnderstanding": "不只是管理，是流程設計。我把大任務拆小，帶全班一步一步前進，ClassDojo 支持完成與互助。"}, {"id": "21", "title": "七年級 vs 八年級差異？", "category": "公平與學生", "triggerEn": "Grade 7 vs Grade 8 / age difference / different cohort", "triggerCn": "七年級八年級 / 不同年級", "possibleQuestion": ["“Did you notice differences between Grade 7 and Grade 8?”", "您注意到七年級和八年級之間的差異嗎？"], "answer": ["Interest was similar, but the class feeling was different.", "Grade 7 was easier because I had taught them from the start.", "Grade 8 was harder to win.", "But once they trusted me, they were more willing to try."], "pronunciation": "interest＝IN-ter-est；similar＝SIM-uh-ler；different＝DIF-er-ent；trusted＝TRUS-tid；willing＝WIL-ing。", "chineseUnderstanding": "興趣投入程度相近，但班級感覺不同。七年級比較順，因為我從一開始就教他們。八年級比較難贏，但信任後更願意嘗試。"}, {"id": "22", "title": "為什麼播放自己的 Found My Sound？", "category": "課程實施", "triggerEn": "own song / Found My Sound / demonstration / proof / why not student work", "triggerCn": "為什麼播自己的歌 / 為什麼不用學生作品 / 成果展示 / 影片示範", "possibleQuestion": ["“Why did you include your own song or MV in the presentation?”", "為什麼播放自己的作品，而不是學生作品？"], "answer": ["I used my own song to protect student privacy.", "It was created with the same scaffolding system.", "So it is not just a performance.", "It is proof that the scaffold works."], "pronunciation": "protect＝pruh-TEKT；privacy＝PRAI-vuh-see；scaffolding＝SKAF-fold-ing；performance＝per-FOR-muns；proof＝proof。", "chineseUnderstanding": "我使用自己的歌，是為了保護學生隱私。它用同一套鷹架完成，所以不只是表演，而是證明鷹架可以產出成果。"}, {"id": "23", "title": "為什麼是流行音樂，不是古典音樂？", "category": "公平與學生", "triggerEn": "pop music / classical music / genre / why K-pop / student interest", "triggerCn": "為什麼流行歌 / 為什麼不是古典樂 / 學生興趣 / 曲風選擇", "possibleQuestion": ["“Why did students mainly create pop songs?”", "為什麼主要讓學生做流行歌曲，而不是古典音樂？"], "answer": ["This study is about an entry point, not classical training.", "Pop music is the music students already live with.", "When the style means something to them, they create more seriously."], "pronunciation": "entry＝EN-tree；classical＝KLAS-si-kul；training＝TRAY-ning；seriously＝SEER-ee-us-lee。", "chineseUnderstanding": "這個研究關注的是創作入口，不是古典訓練。流行音樂是學生生活中的音樂。當曲風對學生有意義，他們才會更認真投入創作。"}, {"id": "24", "title": "版權與公開播放安全嗎？", "category": "版權", "triggerEn": "copyright / license / Spotify / YouTube / public use / student privacy", "triggerCn": "版權 / 授權 / Spotify / YouTube / 公開播放 / 學生隱私", "possibleQuestion": ["“Do you have the rights to play this publicly?”", "這首歌公開播放的版權與學生隱私怎麼處理？"], "answer": ["Yes, this one is safe to play.", "It is my own work, made under a paid license.", "The 43-second MV is used as a public demo.", "It does not use student private data."], "pronunciation": "safe＝sayf；paid＝payd；license＝LAI-sens；public＝PUB-lik；demo＝DEM-oh；private＝PRAI-vit；data＝DAY-tuh。", "chineseUnderstanding": "是的，這首可以播放。它是我的作品，使用付費授權製作。43 秒 MV 是公開示範，不使用學生私人資料。"}];
+    const RESCUE_DATA = [{"scenario": "完全沒聽懂", "en": "Could you rephrase that?", "cn": "能換個方式說嗎？"}, {"scenario": "聽到關鍵字 但不確定", "en": "Are you asking about X or Y?", "cn": "您是在問 X 還是 Y？"}, {"scenario": "完全沒準備", "en": "Let me think for a moment.〔停 3-5 秒〕", "cn": "讓我想一下。"}, {"scenario": "口音聽不清", "en": "Did you say… [複述]?", "cn": "您剛才說的是……？"}, {"scenario": "問題太大", "en": "Let me focus on one part first.", "cn": "讓我先聚焦在一個面向。"}, {"scenario": "時間快到", "en": "Let’s continue at the poster session.", "cn": "下午海報展繼續。"}, {"scenario": "完全卡住", "en": "Could we continue via email afterwards?", "cn": "之後 email 討論可以嗎？"}];
+    const GOLD_DATA = [{"id": "1", "topic": "Flow 測量", "gold": "Qualitative now. Validated scales next.", "cn": "現在質性。下一步驗證量表。"}, {"id": "2", "topic": "創作主體性", "gold": "Three levels of ownership. All real.", "cn": "三層主體性。每一層都是真的。"}, {"id": "3", "topic": "Equity 遺漏", "gold": "Equity sometimes needs time before tools.", "cn": "公平有時需要時間，才能談工具。"}, {"id": "4", "topic": "評分標準", "gold": "I graded the intention, not the song.", "cn": "我評分的是意圖，不是歌曲。"}, {"id": "5", "topic": "K-12 vs MOOC", "gold": "Learning to express, not learning to learn.", "cn": "學習表達，不是學習如何學。"}, {"id": "6", "topic": "擴展性", "gold": "Not one tool. Same design logic.", "cn": "不是單一工具。設計邏輯可以保留。"}, {"id": "7", "topic": "為什麼 ADDIE", "gold": "ADDIE gave me discipline. Design Thinking is next.", "cn": "ADDIE 給我紀律。Design Thinking 下一步加入。"}, {"id": "8", "topic": "意外發現", "gold": "The scaffold disappeared. They kept creating.", "cn": "鷹架消失了。他們繼續創作。"}, {"id": "9", "topic": "版權", "gold": "Commercial license. Students own their work.", "cn": "商業授權。學生擁有自己的作品。"}, {"id": "10", "topic": "特殊生", "gold": "A few keywords IS their materialization.", "cn": "幾個關鍵字就是他們的具象化。"}, {"id": "11", "topic": "傳統音樂教育", "gold": "Not replacing — opening a new entry point.", "cn": "不是取代——是開另一個入口。"}, {"id": "12", "topic": "家長 / 行政", "gold": "Within the formal curriculum. No concerns raised.", "cn": "在正式課程內。沒有疑慮。"}, {"id": "13", "topic": "下一步", "gold": "Scales next. Bilingual camp next.", "cn": "下一步量表。下一步雙語營隊。"}, {"id": "14", "topic": "攻擊性質疑", "gold": "Look at the human input, not the AI output.", "cn": "看人類輸入，不是 AI 輸出。"}, {"id": "15", "topic": "樣本代表性", "gold": "Depth over breadth. Replication is next.", "cn": "深度勝於廣度。下一步複製。"}, {"id": "16-A", "topic": "量規細節", "gold": "Three parts. Formal rubric next.", "cn": "三個部分。正式量規是下一步。"}, {"id": "16-B", "topic": "學生知道標準嗎", "gold": "The template made it visible. That’s UDL.", "cn": "模板讓它可見。這就是 UDL。"}, {"id": "17", "topic": "AI 算創作嗎", "gold": "The effort moved, not disappeared.", "cn": "努力轉移，不是消失。"}, {"id": "18", "topic": "對學生的幫助", "gold": "They found something inside worth expressing.", "cn": "他們發現內在有值得表達的東西。"}, {"id": "19", "topic": "為什麼這樣命名", "gold": "The problem was expression.", "cn": "問題是表達。"}, {"id": "20", "topic": "班級管理", "gold": "The scaffolds did the management work.", "cn": "鷹架做了管理的工作。"}, {"id": "20-B", "topic": "大規模流程", "gold": "Not only management. Workflow design.", "cn": "不只是管理，而是流程設計。"}, {"id": "21", "topic": "七年級 vs 八年級", "gold": "Harder to win. More willing to try.", "cn": "比較難贏；信任後更願意嘗試。"}, {"id": "22", "topic": "成果展示", "gold": "It is proof of the same scaffold.", "cn": "同一套鷹架的成果證明。"}, {"id": "23", "topic": "流行音樂", "gold": "Pop music is their real language.", "cn": "流行音樂是他們真實的語言。"}, {"id": "24", "topic": "版權／MV", "gold": "Paid license. My work. Public demonstration.", "cn": "付費授權。我的作品。公開示範。"}];
+    const CATEGORIES = ['全部', '研究方法', '評量', 'AI創作', '公平與學生', '課程實施', '版權', '成果發現'];
+    const goldMap = Object.fromEntries(GOLD_DATA.map(g => [g.id, g]));
+    let currentCategory = '全部';
+    let currentSearch = '';
+    let currentIndex = -1;
+    let filtered = [...QA_DATA];
+
+    const $ = (sel) => document.querySelector(sel);
+    const app = $('#app');
+    const qaGrid = $('#qaGrid');
+    const search = $('#search');
+    const stats = $('#stats');
+    const modal = $('#modal');
+    const modalBody = $('#modalBody');
+    const modalTitle = $('#modalTitle');
+    const modalMeta = $('#modalMeta');
+    const modalSub = $('#modalSub');
+    const toast = $('#toast');
+
+    function escapeHtml(str = '') {
+      return String(str)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function normalize(str = '') { return String(str).toLowerCase().replace(/\s+/g, ' ').trim(); }
+    function splitTags(str = '') { return str.split('/').map(s => s.trim()).filter(Boolean); }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 1300);
+    }
+
+    async function copyText(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const area = document.createElement('textarea');
+          area.value = text;
+          area.style.position = 'fixed';
+          area.style.left = '-9999px';
+          document.body.appendChild(area);
+          area.focus();
+          area.select();
+          document.execCommand('copy');
+          area.remove();
+        }
+        showToast('已複製到剪貼簿');
+      } catch (err) { showToast('複製失敗，請手動選取'); }
+    }
+
+    function renderCategoryChips() {
+      const wrap = $('#categoryChips');
+      wrap.innerHTML = CATEGORIES.map(cat => `<button type="button" class="chip ${cat === currentCategory ? 'active' : ''}" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`).join('');
+      wrap.querySelectorAll('.chip').forEach(btn => {
+        btn.addEventListener('click', () => { currentCategory = btn.dataset.cat; renderAll(); });
+      });
+    }
+
+    function renderRescue() {
+      $('#rescueGrid').innerHTML = RESCUE_DATA.map((r, i) => `
+        <button type="button" class="rescue-btn" data-i="${i}">
+          <strong>${escapeHtml(r.scenario)}</strong>
+          <span>${escapeHtml(r.en)}</span>
+          <small class="cn-content">${escapeHtml(r.cn)}</small>
+        </button>
+      `).join('');
+      $('#rescueGrid').querySelectorAll('.rescue-btn').forEach(btn => {
+        btn.addEventListener('click', () => openRescue(Number(btn.dataset.i)));
+      });
+    }
+
+    function renderGold() {
+      $('#goldStrip').innerHTML = GOLD_DATA.map(g => `
+        <button type="button" class="gold-card" data-id="${escapeHtml(g.id)}">
+          <span class="num">${escapeHtml(g.id)}</span><b>${escapeHtml(g.topic)}</b>
+          <p>${escapeHtml(g.gold)}</p>
+          <small class="cn-content">${escapeHtml(g.cn)}</small>
+        </button>
+      `).join('');
+      $('#goldStrip').querySelectorAll('.gold-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const idx = QA_DATA.findIndex(q => q.id === card.dataset.id);
+          if (idx >= 0) openQA(idx);
+        });
+      });
+    }
+
+    function questionSearchBlob(q) {
+      const g = goldMap[q.id];
+      return normalize([
+        q.id, q.title, q.category, q.triggerEn, q.triggerCn,
+        ...(q.possibleQuestion || []), ...(q.answer || []), q.pronunciation,
+        q.chineseUnderstanding, g?.gold, g?.cn, g?.topic
+      ].join(' '));
+    }
+
+    function applyFilters() {
+      const q = normalize(currentSearch);
+      filtered = QA_DATA.filter(item => {
+        const catOK = currentCategory === '全部' || item.category === currentCategory;
+        const searchOK = !q || questionSearchBlob(item).includes(q);
+        return catOK && searchOK;
+      });
+    }
+
+    function renderQAGrid() {
+      applyFilters();
+      stats.textContent = `顯示 ${filtered.length}／${QA_DATA.length} 題`;
+      $('#emptyState').style.display = filtered.length ? 'none' : 'block';
+      qaGrid.innerHTML = filtered.map(item => {
+        const realIndex = QA_DATA.findIndex(q => q.id === item.id);
+        const g = goldMap[item.id];
+        return `
+          <button type="button" class="qa-btn" data-index="${realIndex}">
+            <div class="qa-meta">
+              <span class="qid">Q${escapeHtml(item.id)}</span>
+              <span class="cat">${escapeHtml(item.category)}</span>
+            </div>
+            <h3 class="qa-title">${escapeHtml(item.title)}</h3>
+            <div class="trigger-line">${escapeHtml(item.triggerEn)}<br><span class="cn-content">${escapeHtml(item.triggerCn)}</span></div>
+            ${g ? `<div class="gold-line">${escapeHtml(g.gold)}</div>` : ''}
+          </button>
+        `;
+      }).join('');
+      qaGrid.querySelectorAll('.qa-btn').forEach(btn => btn.addEventListener('click', () => openQA(Number(btn.dataset.index))));
+    }
+
+    function renderAll() {
+      renderCategoryChips();
+      renderQAGrid();
+    }
+
+    function qaFullText(q) {
+      const g = goldMap[q.id];
+      return [
+        `Q${q.id}：${q.title}`,
+        `Trigger Words：${q.triggerEn}`,
+        `中文：${q.triggerCn}`,
+        '',
+        '可能問法：',
+        ...(q.possibleQuestion || []),
+        '',
+        '口語答法：',
+        ...(q.answer || []),
+        g ? `
+必背金句：${g.gold}` : '',
+        q.pronunciation ? `
+發音提醒：${q.pronunciation}` : '',
+        q.chineseUnderstanding ? `
+中文理解：${q.chineseUnderstanding}` : ''
+      ].filter(Boolean).join('\n');
+    }
+
+    function answerOnly(q) { return (q.answer || []).join('\n'); }
+
+    function openQA(index) {
+      const q = QA_DATA[index];
+      if (!q) return;
+      currentIndex = index;
+      const g = goldMap[q.id];
+      modalTitle.textContent = `Q${q.id}：${q.title}`;
+      modalMeta.textContent = `${q.category}｜現場口語回答卡`;
+      modalSub.textContent = `Trigger：${q.triggerEn}`;
+
+      const tagsEn = splitTags(q.triggerEn).map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('');
+      const tagsCn = splitTags(q.triggerCn).map(t => `<span class="tag cn-content">${escapeHtml(t)}</span>`).join('');
+      const answerLines = (q.answer || []).map(line => `<p>${escapeHtml(line)}</p>`).join('');
+      const questionLines = (q.possibleQuestion || []).map(line => `<p>${escapeHtml(line)}</p>`).join('');
+
+      modalBody.innerHTML = `
+        <div class="answer-hero">
+          <p class="answer-label">Oral Answer｜開頭 → 核心 → 收尾</p>
+          <div class="answer-lines">${answerLines}</div>
+          ${g ? `<div class="gold-highlight"><b>必背金句</b><p>${escapeHtml(g.gold)}</p><small class="cn-content">${escapeHtml(g.cn)}</small></div>` : ''}
+        </div>
+
+        <div class="grid-two">
+          <div class="info-card">
+            <h3>可能聽到的問題</h3>
+            <div class="question-lines">${questionLines}</div>
+          </div>
+          <div class="info-card">
+            <h3>聽到這些字就點這題</h3>
+            <div class="tag-cloud">${tagsEn}${tagsCn}</div>
+          </div>
+          <div class="info-card pron">
+            <h3>發音提醒</h3>
+            <p>${escapeHtml(q.pronunciation || '無')}</p>
+          </div>
+          <div class="info-card cn-content">
+            <h3>中文理解</h3>
+            <p>${escapeHtml(q.chineseUnderstanding || '無')}</p>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="action" data-act="prev">上一題</button>
+          <button type="button" class="action" data-act="next">下一題</button>
+          <button type="button" class="action" data-act="speak">念英文回答</button>
+          <button type="button" class="action" data-act="copyAnswer">複製回答</button>
+          <button type="button" class="action primary" data-act="copyFull">複製整張卡</button>
+        </div>
+      `;
+      modalBody.querySelectorAll('[data-act]').forEach(btn => btn.addEventListener('click', () => handleModalAction(btn.dataset.act)));
+      modal.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function openRescue(index) {
+      const r = RESCUE_DATA[index];
+      if (!r) return;
+      currentIndex = -1;
+      modalTitle.textContent = r.scenario;
+      modalMeta.textContent = '救命句｜沒聽清楚時使用';
+      modalSub.textContent = '';
+      modalBody.innerHTML = `
+        <div class="answer-hero">
+          <p class="answer-label">Emergency Sentence</p>
+          <div class="answer-lines"><p>${escapeHtml(r.en)}</p></div>
+          <div class="gold-highlight"><b>中文意思</b><p class="cn-content">${escapeHtml(r.cn)}</p></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="action" data-act="speakRescue">念英文</button>
+          <button type="button" class="action primary" data-act="copyRescue">複製救命句</button>
+        </div>
+      `;
+      modalBody.querySelectorAll('[data-act]').forEach(btn => btn.addEventListener('click', () => {
+        if (btn.dataset.act === 'copyRescue') copyText(r.en);
+        if (btn.dataset.act === 'speakRescue') speak(r.en);
+      }));
+      modal.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function handleModalAction(act) {
+      const q = QA_DATA[currentIndex];
+      if (!q) return;
+      if (act === 'copyAnswer') copyText(answerOnly(q));
+      if (act === 'copyFull') copyText(qaFullText(q));
+      if (act === 'speak') speak(answerOnly(q));
+      if (act === 'prev') openQA((currentIndex - 1 + QA_DATA.length) % QA_DATA.length);
+      if (act === 'next') openQA((currentIndex + 1) % QA_DATA.length);
+    }
+
+    function speak(text) {
+      if (!('speechSynthesis' in window)) { showToast('此瀏覽器不支援朗讀'); return; }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'en-US';
+      utter.rate = 0.88;
+      utter.pitch = 1;
+      window.speechSynthesis.speak(utter);
+      showToast('開始朗讀');
+    }
+
+    function closeModal() {
+      modal.classList.remove('open');
+      document.body.style.overflow = '';
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    $('#closeModal').addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+    $('#modalCard').addEventListener('click', e => e.stopPropagation());
+
+    search.addEventListener('input', () => { currentSearch = search.value; renderQAGrid(); });
+
+    $('#fontPlus').addEventListener('click', () => adjustFont(.08));
+    $('#fontMinus').addEventListener('click', () => adjustFont(-.08));
+    function adjustFont(delta) {
+      const current = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--answer-size')) || 1.34;
+      const next = Math.min(1.9, Math.max(1.05, current + delta));
+      document.documentElement.style.setProperty('--answer-size', next.toFixed(2) + 'rem');
+      localStorage.setItem('qaAnswerSize', next.toFixed(2));
+    }
+
+    $('#toggleChinese').addEventListener('click', () => {
+      app.classList.toggle('hidden-cn');
+      $('#toggleChinese').textContent = app.classList.contains('hidden-cn') ? '顯示中文' : '隱藏中文';
+      localStorage.setItem('qaHideChinese', app.classList.contains('hidden-cn') ? '1' : '0');
+    });
+    $('#toggleCompact').addEventListener('click', () => {
+      app.classList.toggle('compact');
+      $('#toggleCompact').textContent = app.classList.contains('compact') ? '完整模式' : '精簡模式';
+      localStorage.setItem('qaCompact', app.classList.contains('compact') ? '1' : '0');
+    });
+
+    $('#fullscreenBtn').addEventListener('click', async () => {
+      try {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      } catch (e) { showToast('瀏覽器未允許全螢幕'); }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === '/' && document.activeElement !== search) { e.preventDefault(); search.focus(); }
+      if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
+      if (modal.classList.contains('open') && currentIndex >= 0) {
+        if (e.key === 'ArrowRight') openQA((currentIndex + 1) % QA_DATA.length);
+        if (e.key === 'ArrowLeft') openQA((currentIndex - 1 + QA_DATA.length) % QA_DATA.length);
+      }
+    });
+
+    function restoreSettings() {
+      const size = localStorage.getItem('qaAnswerSize');
+      if (size) document.documentElement.style.setProperty('--answer-size', size + 'rem');
+      if (localStorage.getItem('qaHideChinese') === '1') { app.classList.add('hidden-cn'); $('#toggleChinese').textContent = '顯示中文'; }
+      if (localStorage.getItem('qaCompact') === '1') { app.classList.add('compact'); $('#toggleCompact').textContent = '完整模式'; }
+    }
+
+    restoreSettings();
+    renderRescue();
+    renderGold();
+    renderAll();
+  </script>
+</body>
+</html>
